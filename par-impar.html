@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verificador Par/Ímpar</title>
+  <style>
+    :root{
+      --bg: #f5f7fb;
+      --card-bg: #ffffff;
+      --accent: #0b5ed7;
+      --danger: #ff7a00;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(12,20,40,0.08);
+      --transition: 400ms cubic-bezier(.2,.9,.3,1);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:var(--bg);}
+    body[data-theme="par"]{background:linear-gradient(135deg,#dbeafe,#bcd7ff);} /* azul suave */
+    body[data-theme="impar"]{background:linear-gradient(135deg,#ffedda,#ffd1a8);} /* laranja suave */
+
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px}
+    .card{
+      width:100%;max-width:720px;background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:center;
+    }
+    header h1{margin:0;font-size:1.6rem}
+    p.lead{margin:8px 0 0;color:#465569}
+
+    form{display:flex;flex-direction:column;gap:12px}
+    label{font-weight:600}
+    input[type="number"]{padding:12px;border-radius:10px;border:1px solid #e6eef8;font-size:1rem}
+    input[type="number"]:focus{outline:none;box-shadow:0 6px 18px rgba(11,94,215,0.12);border-color:rgba(11,94,215,0.7)}
+    .controls{display:flex;gap:10px;align-items:center}
+    button{padding:10px 14px;border-radius:10px;border:0;background:var(--accent);color:white;font-weight:600;cursor:pointer;transition:transform var(--transition)}
+    button:active{transform:translateY(1px)}
+    .reset{background:transparent;border:1px solid #d8e6ff;color:var(--accent)}
+
+    .result{
+      padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(250,250,255,0.6),rgba(250,250,255,0.4));min-height:120px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center
+    }
+    .result strong{display:block;font-size:1.25rem;margin-bottom:6px}
+    .hint{font-size:.9rem;color:#53657a}
+    .error{color:#b00020;font-weight:700}
+
+    footer{grid-column:1/-1;margin-top:6px;color:#6b7684;font-size:.9rem}
+
+    @media (max-width:760px){
+      .card{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body data-theme="">
+  <main class="wrap">
+    <section class="card" aria-labelledby="title">
+      <div>
+        <header>
+          <h1 id="title">Verificador Par / Ímpar</h1>
+          <p class="lead">Introduz um número (inteiro) e o programa dir-te-á se é par ou ímpar. O fundo muda consoante o resultado.</p>
+        </header>
+
+        <form id="form" novalidate>
+          <div>
+            <label for="num">Número inteiro</label>
+            <input id="num" name="num" type="number" inputmode="numeric" step="1" required aria-describedby="num-desc num-error" placeholder="ex.: 42">
+            <div id="num-desc" class="hint">Aceitam-se números inteiros positivos, negativos e zero.</div>
+            <div id="num-error" class="error" aria-live="polite" role="status"></div>
+          </div>
+
+          <div class="controls">
+            <button type="submit">Verificar</button>
+            <button type="button" class="reset" id="resetBtn">Limpar</button>
+          </div>
+        </form>
+
+      </div>
+
+      <aside class="result" aria-live="polite" id="result" aria-atomic="true">
+        <strong id="result-title">Resultado aparecerá aqui</strong>
+        <div id="result-text" class="hint">Nenhum número verificado ainda.</div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    // Boas práticas: encapsulamos a lógica num IIFE para evitar poluição do global
+    (function(){
+      const form = document.getElementById('form');
+      const input = document.getElementById('num');
+      const errorEl = document.getElementById('num-error');
+      const resultTitle = document.getElementById('result-title');
+      const resultText = document.getElementById('result-text');
+      const resetBtn = document.getElementById('resetBtn');
+      const body = document.body;
+
+      // Função utilitária: limpa mensagens de erro
+      function clearError(){
+        input.setCustomValidity('');
+        errorEl.textContent = '';
+      }
+
+      // Validação extra: certifica que o valor é um inteiro
+      function validateInteger(value){
+        if(value === '' || value === null) return {ok:false,msg:'Por favor, introduz um número.'};
+        // Verificar se é um número finito
+        const n = Number(value);
+        if(!Number.isFinite(n)) return {ok:false,msg:'Valor inválido.'};
+        // Verifica se é inteiro (step=1 evita a maioria dos casos, mas reforçamos)
+        if(!Number.isInteger(n)) return {ok:false,msg:'Introduz apenas números inteiros (ex.: 7, -2, 0).'};
+        return {ok:true,value:n};
+      }
+
+      // Função principal que trata do submit
+      form.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        clearError();
+
+        const val = input.value;
+        const v = validateInteger(val);
+        if(!v.ok){
+          // Usar API de validação para mostrar erro e foco
+          input.setCustomValidity(v.msg);
+          errorEl.textContent = v.msg;
+          input.reportValidity();
+          input.focus();
+          return;
+        }
+
+        const num = v.value;
+        const isPar = (num % 2 === 0);
+
+        // Atualizar resultado acessível
+        resultTitle.textContent = isPar ? 'Número PAR' : 'Número ÍMPAR';
+        resultText.textContent = `O número ${num} é ${isPar ? 'par' : 'ímpar'}.`;
+
+        // Alterar o tema da página (boa prática: usar atributos em vez de estilos inline espalhados)
+        body.setAttribute('data-theme', isPar ? 'par' : 'impar');
+
+        // Micro-interação: dá um pequeno destaque ao resultado
+        resultTitle.animate([
+          {transform: 'translateY(-6px)', opacity:0},
+          {transform: 'translateY(0)', opacity:1}
+        ], {duration:420, easing:'cubic-bezier(.2,.9,.3,1)'});
+      });
+
+      // Limpar formulário e estado
+      resetBtn.addEventListener('click', function(){
+        form.reset();
+        clearError();
+        resultTitle.textContent = 'Resultado aparecerá aqui';
+        resultText.textContent = 'Nenhum número verificado ainda.';
+        body.removeAttribute('data-theme');
+        input.focus();
+      });
+
+      // Limpeza de erro quando o utilizador digita
+      input.addEventListener('input', function(){
+        clearError();
+      });
+
+      // Progressive enhancement: se JavaScript estiver desligado, mostramos uma mensagem simples
+      if(!window || !document){
+        // nada -- este bloco é só para evidenciar a intenção de progressive enhancement
+      }
+
+    })();
+  </script>
+</body>
+</html>
